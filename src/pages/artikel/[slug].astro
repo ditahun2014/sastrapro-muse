@@ -1,0 +1,316 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
+import { site, penulis } from '../../data/site';
+import {
+  semuaArtikel,
+  tanggalIndonesia,
+  urlArtikel,
+  urlKategori,
+  waktuBaca,
+  type Artikel,
+} from '../../lib/utils';
+
+export async function getStaticPaths() {
+  const artikel = await semuaArtikel();
+  return artikel.map((a, i) => ({
+    params: { slug: a.id },
+    props: {
+      artikel: a,
+      // Daftar terurut terbaru dulu: "sebelumnya" = lebih lama, "berikutnya" = lebih baru.
+      sebelumnya: artikel[i + 1] ?? null,
+      berikutnya: artikel[i - 1] ?? null,
+      terkait: artikel
+        .filter((x) => x.id !== a.id && x.data.category === a.data.category)
+        .concat(artikel.filter((x) => x.id !== a.id && x.data.category !== a.data.category))
+        .slice(0, 3),
+    },
+  }));
+}
+
+interface Props {
+  artikel: Artikel;
+  sebelumnya: Artikel | null;
+  berikutnya: Artikel | null;
+  terkait: Artikel[];
+}
+const { artikel, sebelumnya, berikutnya, terkait } = Astro.props;
+const d = artikel.data;
+const { Content, headings } = await render(artikel);
+const daftarIsi = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const infoPenulis = penulis[d.author];
+const menitBaca = waktuBaca(artikel.body);
+const urlHalaman = new URL(urlArtikel(artikel), Astro.site).href;
+const judulEncoded = encodeURIComponent(d.title);
+const urlEncoded = encodeURIComponent(urlHalaman);
+
+const tautanBagikan = [
+  { nama: 'Facebook', ikon: 'facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${urlEncoded}` },
+  { nama: 'X', ikon: 'x', href: `https://twitter.com/intent/tweet?url=${urlEncoded}&text=${judulEncoded}` },
+  { nama: 'WhatsApp', ikon: 'whatsapp', href: `https://wa.me/?text=${judulEncoded}%20${urlEncoded}` },
+  { nama: 'Telegram', ikon: 'telegram', href: `https://t.me/share/url?url=${urlEncoded}&text=${judulEncoded}` },
+  { nama: 'LinkedIn', ikon: 'linkedin', href: `https://www.linkedin.com/sharing/share-offsite/?url=${urlEncoded}` },
+  { nama: 'Pinterest', ikon: 'pinterest', href: `https://pinterest.com/pin/create/button/?url=${urlEncoded}&description=${judulEncoded}` },
+  { nama: 'Email', ikon: 'surel', href: `mailto:?subject=${judulEncoded}&body=${urlEncoded}` },
+];
+
+// Komentar contoh (statis). Ganti/hapus; hubungkan ke layanan komentar
+// seperti Giscus/Disqus bila ingin komentar sungguhan — lihat README.
+const komentarContoh = [
+  {
+    nama: 'Dewi Lestari',
+    inisial: 'DL',
+    waktu: '2 hari lalu',
+    isi: 'Tulisannya enak dibaca dan tipsnya langsung bisa dipakai. Ditunggu catatan perjalanan berikutnya!',
+  },
+  {
+    nama: 'Andi Kurniawan',
+    inisial: 'AK',
+    waktu: '5 hari lalu',
+    isi: 'Pengalaman yang mirip pernah saya alami juga. Terima kasih sudah berbagi cerita dan detail praktisnya.',
+  },
+];
+---
+
+<Layout judul={d.title} deskripsi={d.description} gambar={d.cover} tipe="article">
+  <div class="progres-baca" id="progres-baca" aria-hidden="true"></div>
+  <div class="container halaman">
+    <div class="kolom-baca">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Beranda</a><span class="pemisah">/</span>
+        <a href={urlKategori(d.category)}>{d.category}</a>
+      </nav>
+
+      <a class="badge-kategori" href={urlKategori(d.category)}>{d.category}</a>
+      <h1 class="judul-artikel">{d.title}</h1>
+
+      <div class="meta">
+        <span class="meta-item">
+          <span class="avatar" aria-hidden="true">{infoPenulis?.inisial ?? d.author.slice(0, 2).toUpperCase()}</span>
+          {d.author}
+        </span>
+        <span class="meta-item">
+          <Icon nama="kalender" ukuran={16} />
+          <time datetime={d.date.toISOString()}>{tanggalIndonesia(d.date)}</time>
+        </span>
+        <span class="meta-item"><Icon nama="jam" ukuran={16} />{menitBaca} menit baca</span>
+        <span class="meta-item"><Icon nama="komentar" ukuran={16} />{d.comments} komentar</span>
+      </div>
+
+      <figure class="hero-artikel" style="margin-inline:0">
+        <img src={d.cover} alt={d.coverAlt} width="1200" height="675" fetchpriority="high" />
+      </figure>
+
+      {
+        site.tampilkanSlotIklan && (
+          <div class="slot-iklan" aria-label="Slot iklan placeholder">
+            <strong>728 × 90</strong>
+            <span>Slot iklan — ganti dengan kode iklanmu atau matikan di src/data/site.ts</span>
+          </div>
+        )
+      }
+
+      {
+        daftarIsi.length > 0 && (
+          <details class="daftar-isi" open>
+            <summary>
+              Daftar Isi
+              <Icon nama="chevron" ukuran={20} />
+            </summary>
+            <ol>
+              {daftarIsi.map((h) => (
+                <li class={h.depth === 3 ? 'sub' : undefined}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )
+      }
+
+      <div class="isi-artikel" id="isi-artikel">
+        <Content />
+      </div>
+
+      {
+        site.tampilkanSlotIklan && (
+          <div class="slot-iklan" id="slot-iklan-tengah" aria-label="Slot iklan placeholder">
+            <strong>728 × 90</strong>
+            <span>Slot iklan — ganti dengan kode iklanmu atau matikan di src/data/site.ts</span>
+          </div>
+        )
+      }
+
+      <div class="bagikan">
+        <span class="label">Bagikan:</span>
+        {
+          tautanBagikan.map((t) => (
+            <a href={t.href} target="_blank" rel="noopener" aria-label={`Bagikan ke ${t.nama}`}>
+              <Icon nama={t.ikon} ukuran={19} />
+            </a>
+          ))
+        }
+        <button type="button" id="salin-tautan" aria-label="Salin tautan artikel">
+          <Icon nama="tautan" ukuran={19} />
+        </button>
+        <span class="pesan-salin" id="pesan-salin" role="status" aria-live="polite"></span>
+      </div>
+
+      {
+        d.tags.length > 0 && (
+          <div class="tag-daftar" aria-label="Tag artikel">
+            {d.tags.map((tag) => (
+              <a href={`/cari/?q=${encodeURIComponent(tag)}`}>#{tag}</a>
+            ))}
+          </div>
+        )
+      }
+
+      <section class="kartu-penulis" aria-label={`Tentang ${d.author}`}>
+        <span class="avatar besar" aria-hidden="true">{infoPenulis?.inisial ?? d.author.slice(0, 2).toUpperCase()}</span>
+        <div>
+          <h3>{d.author}</h3>
+          <p>{infoPenulis?.bio}</p>
+          <a href={`/cari/?q=${encodeURIComponent(d.author)}`}>Lihat semua artikel</a>
+        </div>
+      </section>
+
+      <nav class="navigasi-artikel" aria-label="Artikel sebelum dan sesudah">
+        {
+          sebelumnya ? (
+            <a href={urlArtikel(sebelumnya)}>
+              <span class="arah"><Icon nama="panahKiri" ukuran={16} /> Artikel Sebelumnya</span>
+              <span class="judul">{sebelumnya.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          berikutnya && (
+            <a class="berikutnya" href={urlArtikel(berikutnya)}>
+              <span class="arah">Artikel Berikutnya <Icon nama="panahKanan" ukuran={16} /></span>
+              <span class="judul">{berikutnya.data.title}</span>
+            </a>
+          )
+        }
+      </nav>
+
+      <section aria-labelledby="judul-terkait">
+        <h2 class="section-judul" id="judul-terkait">Artikel Terkait</h2>
+        <div class="terkait-grid">
+          {terkait.map((a) => (
+            <article class="kartu-kecil">
+              <a href={urlArtikel(a)} tabindex="-1" aria-hidden="true">
+                <img src={a.data.cover} alt="" width="220" height="170" loading="lazy" />
+              </a>
+              <div>
+                <h3><a href={urlArtikel(a)}>{a.data.title}</a></h3>
+                <time class="tanggal" datetime={a.data.date.toISOString()}>
+                  {tanggalIndonesia(a.data.date)}
+                </time>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {
+        site.tampilkanSlotIklan && (
+          <div class="slot-iklan" aria-label="Slot iklan placeholder">
+            <strong>728 × 90</strong>
+            <span>Slot iklan — ganti dengan kode iklanmu atau matikan di src/data/site.ts</span>
+          </div>
+        )
+      }
+
+      <section aria-labelledby="judul-komentar">
+        <h2 class="section-judul" id="judul-komentar">Komentar ({d.comments})</h2>
+        <div class="komentar-daftar">
+          {komentarContoh.map((k) => (
+            <article class="komentar">
+              <span class="avatar" aria-hidden="true" style="width:44px;height:44px;font-size:15px">{k.inisial}</span>
+              <div class="isi-komentar">
+                <span class="nama">{k.nama}</span>
+                <span class="waktu">{k.waktu}</span>
+                <p>{k.isi}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <form class="formulir" id="form-komentar" novalidate>
+          <h3 style="margin:10px 0 0">Tinggalkan Komentar</h3>
+          <div class="baris-dua">
+            <label>
+              Nama
+              <input type="text" name="nama" autocomplete="name" required />
+            </label>
+            <label>
+              Email
+              <input type="email" name="email" autocomplete="email" required />
+            </label>
+          </div>
+          <label>
+            Situs (opsional)
+            <input type="url" name="situs" placeholder="https://" />
+          </label>
+          <label>
+            Komentar
+            <textarea name="komentar" required></textarea>
+          </label>
+          <div>
+            <button class="tombol" type="submit">Kirim Komentar</button>
+          </div>
+          <p class="catatan-form" id="catatan-komentar" hidden>
+            Terima kasih! Komentar belum terhubung ke layanan komentar, jadi pesanmu belum terkirim.
+            Pemilik blog dapat menghubungkannya ke Giscus/Disqus — lihat README.
+          </p>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      // Bilah progres membaca.
+      var progres = document.getElementById('progres-baca');
+      function perbaruiProgres() {
+        var total = document.documentElement.scrollHeight - window.innerHeight;
+        var persen = total > 0 ? Math.min(100, (window.scrollY / total) * 100) : 0;
+        progres.style.width = persen + '%';
+      }
+      window.addEventListener('scroll', perbaruiProgres, { passive: true });
+      perbaruiProgres();
+
+      // Slot iklan tengah dipindah ke tengah isi artikel (setelah judul bagian kedua).
+      var slotTengah = document.getElementById('slot-iklan-tengah');
+      var judulBagian = document.querySelectorAll('#isi-artikel h2');
+      if (slotTengah && judulBagian.length >= 2) {
+        judulBagian[1].parentNode.insertBefore(slotTengah, judulBagian[1]);
+      }
+
+      // Salin tautan.
+      var tombolSalin = document.getElementById('salin-tautan');
+      var pesan = document.getElementById('pesan-salin');
+      tombolSalin.addEventListener('click', function () {
+        function berhasil() { pesan.textContent = 'Tautan disalin!'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(window.location.href).then(berhasil, function () {
+            pesan.textContent = window.location.href;
+          });
+        } else {
+          pesan.textContent = window.location.href;
+        }
+        setTimeout(function () { pesan.textContent = ''; }, 3000);
+      });
+
+      // Formulir komentar statis: jujur bahwa belum terhubung.
+      document.getElementById('form-komentar').addEventListener('submit', function (e) {
+        e.preventDefault();
+        document.getElementById('catatan-komentar').hidden = false;
+      });
+    })();
+  </script>
+</Layout>

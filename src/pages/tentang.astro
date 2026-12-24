@@ -1,0 +1,47 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site, penulis } from '../data/site';
+---
+
+<Layout judul="Tentang" deskripsi={`Tentang ${site.nama}: ${site.tagline}`}>
+  <div class="container halaman">
+    <div class="kolom-baca">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Beranda</a><span class="pemisah">/</span><span aria-current="page">Tentang</span>
+      </nav>
+      <h1 class="judul-halaman">Tentang {site.nama}</h1>
+      <div class="isi-artikel">
+        <p>
+          {site.nama} adalah blog perjalanan dan gaya hidup yang menulis dari pengalaman langsung:
+          destinasi yang benar-benar dikunjungi, makanan yang benar-benar dicicipi, dan tips yang
+          benar-benar sudah diuji di jalan. <em>(Teks ini contoh — ganti dengan cerita blogmu sendiri
+          di <code>src/pages/tentang.astro</code>.)</em>
+        </p>
+        <h2>Apa yang Kami Tulis</h2>
+        <p>
+          Fokus kami ada pada perjalanan yang terjangkau dan membumi: naik kereta dan bus antarkota,
+          menginap di homestay keluarga, makan di warung dan pasar tradisional, serta menemukan sudut
+          tenang di tempat yang sudah terkenal. Sesekali kami juga menulis soal fotografi ponsel dan
+          mengelola blog yang cepat.
+        </p>
+        <h2>Penulis</h2>
+        {
+          Object.values(penulis).map((p) => (
+            <section class="kartu-penulis" aria-label={p.nama}>
+              <span class="avatar besar" aria-hidden="true">{p.inisial}</span>
+              <div>
+                <h3>{p.nama}</h3>
+                <p>{p.bio}</p>
+              </div>
+            </section>
+          ))
+        }
+        <h2>Hubungi Kami</h2>
+        <p>
+          Punya rekomendasi tempat, koreksi, atau ajakan kerja sama? Sampaikan lewat
+          <a href="/kontak/">halaman kontak</a> atau surel ke {site.email}.
+        </p>
+      </div>
+    </div>
+  </div>
+</Layout>

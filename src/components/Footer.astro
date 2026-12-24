@@ -1,0 +1,141 @@
+---
+import Icon from './Icon.astro';
+import { site, sosial, lamanFooter } from '../data/site';
+import { semuaArtikel, urlArtikel, urlKategori, slugify } from '../lib/utils';
+
+const artikel = await semuaArtikel();
+const terbaru = artikel.slice(0, 6);
+
+// Hitung jumlah artikel per kategori.
+const hitungKategori = new Map<string, number>();
+for (const a of artikel) {
+  hitungKategori.set(a.data.category, (hitungKategori.get(a.data.category) ?? 0) + 1);
+}
+const daftarKategori = [...hitungKategori.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'));
+
+// Daftar bulan arsip (unik, terbaru dulu) untuk widget "Arsip".
+const namaBulan = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' });
+const arsip = new Map<string, string>();
+for (const a of artikel) {
+  const kunci = `${a.data.date.getFullYear()}-${String(a.data.date.getMonth() + 1).padStart(2, '0')}`;
+  if (!arsip.has(kunci)) arsip.set(kunci, namaBulan.format(a.data.date));
+}
+const tahun = new Date().getFullYear();
+---
+
+<footer>
+  <div class="footer-widget">
+    <div class="container footer-grid">
+      <section aria-labelledby="widget-arsip">
+        <h3 id="widget-arsip">Arsip</h3>
+        <label class="sr-only" for="pilih-arsip">Pilih bulan arsip</label>
+        <select class="arsip-select" id="pilih-arsip">
+          <option value="">Pilih Bulan</option>
+          {[...arsip.entries()].map(([kunci, label]) => <option value={kunci}>{label}</option>)}
+        </select>
+      </section>
+
+      <section aria-labelledby="widget-laman">
+        <h3 id="widget-laman">Laman</h3>
+        <ul>
+          {lamanFooter.map((l) => (
+            <li><a href={l.href}>{l.label}</a></li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="widget-kategori">
+        <h3 id="widget-kategori">Kategori</h3>
+        <ul>
+          {daftarKategori.map(([nama, jumlah]) => (
+            <li>
+              <a href={urlKategori(nama)}>{nama}</a>{' '}
+              <span class="jumlah">({jumlah})</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="widget-terbaru">
+        <h3 id="widget-terbaru">Pos-pos Terbaru</h3>
+        <ul class="pos-terbaru">
+          {terbaru.map((a, i) => (
+            <li>
+              <span class="nomor" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <a href={urlArtikel(a)}>{a.data.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <div class="footer-bawah">
+    <div class="container footer-bawah-inner">
+      <nav class="sosial" aria-label="Media sosial">
+        {sosial.map((s) => (
+          <a href={s.href} aria-label={s.nama} rel="noopener">
+            <Icon nama={s.ikon} ukuran={20} />
+          </a>
+        ))}
+      </nav>
+      <p class="hak-cipta">© {tahun} {site.nama}.</p>
+    </div>
+  </div>
+</footer>
+
+{
+  site.tampilkanBannerCookie && (
+    <div class="banner-cookie" id="banner-cookie" role="region" aria-label="Persetujuan cookie" hidden>
+      <p>
+        Situs ini memakai cookie seperlunya untuk mengingat pilihan tampilanmu (misalnya mode gelap).
+        Kamu bisa menerima atau menolaknya.
+      </p>
+      <div class="aksi">
+        <button class="tombol" id="cookie-terima" type="button">Terima</button>
+        <button class="tombol-garis" id="cookie-tolak" type="button">Tolak</button>
+      </div>
+    </div>
+  )
+}
+
+<button class="ke-atas" id="ke-atas" aria-label="Kembali ke atas">
+  <Icon nama="panahAtas" ukuran={22} />
+</button>
+
+<script is:inline>
+  (function () {
+    // Widget arsip: lompat ke pencarian bulan terpilih (statis, tanpa server).
+    var pilih = document.getElementById('pilih-arsip');
+    if (pilih) {
+      pilih.addEventListener('change', function () {
+        if (pilih.value) window.location.href = '/cari/?bulan=' + encodeURIComponent(pilih.value);
+      });
+    }
+
+    // Banner cookie: tampil sekali sampai pengguna memilih.
+    var banner = document.getElementById('banner-cookie');
+    if (banner) {
+      var pilihan = null;
+      try { pilihan = localStorage.getItem('cookie-persetujuan'); } catch (e) {}
+      if (!pilihan) banner.hidden = false;
+      function simpan(nilai) {
+        try { localStorage.setItem('cookie-persetujuan', nilai); } catch (e) {}
+        banner.hidden = true;
+      }
+      document.getElementById('cookie-terima').addEventListener('click', function () { simpan('terima'); });
+      document.getElementById('cookie-tolak').addEventListener('click', function () { simpan('tolak'); });
+    }
+
+    // Tombol kembali ke atas.
+    var keAtas = document.getElementById('ke-atas');
+    function cekScroll() {
+      keAtas.classList.toggle('tampil', window.scrollY > 500);
+    }
+    window.addEventListener('scroll', cekScroll, { passive: true });
+    cekScroll();
+    keAtas.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+</script>

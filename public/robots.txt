@@ -1,0 +1,5 @@
+# Ganti domain di bawah dengan domain aslimu setelah deploy.
+User-agent: *
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml

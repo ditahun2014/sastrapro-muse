@@ -1,0 +1,104 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PostCard from '../components/PostCard.astro';
+import { site, penulis } from '../data/site';
+import { semuaArtikel, tanggalIndonesia, urlArtikel, urlKategori } from '../lib/utils';
+
+const artikel = await semuaArtikel();
+const pilihan = artikel.filter((a) => a.data.featured);
+const utama = pilihan[0];
+const pilihanLain = pilihan.slice(1, 4);
+const perBatch = site.artikelPerBatch;
+---
+
+<Layout judul={site.nama}>
+  <div class="container">
+    {
+      utama && (
+        <section class="section" aria-labelledby="judul-pilihan">
+          <h2 class="section-judul" id="judul-pilihan">Artikel Pilihan</h2>
+          <div class="pilihan-grid">
+            <article class="kartu-utama">
+              <a class="gambar-wrap" href={urlArtikel(utama)}>
+                <span class="badge-pilihan">PILIHAN EDITOR</span>
+                <img src={utama.data.cover} alt={utama.data.coverAlt} width="800" height="640" fetchpriority="high" />
+              </a>
+              <a class="kategori" href={urlKategori(utama.data.category)}>{utama.data.category}</a>
+              <h3>
+                <a href={urlArtikel(utama)}>{utama.data.title}</a>
+              </h3>
+              <div class="meta">
+                <span class="meta-item">
+                  <span class="avatar" aria-hidden="true">
+                    {penulis[utama.data.author]?.inisial ?? utama.data.author.slice(0, 2).toUpperCase()}
+                  </span>
+                  {utama.data.author}
+                </span>
+                <span class="meta-item">
+                  <time datetime={utama.data.date.toISOString()}>{tanggalIndonesia(utama.data.date)}</time>
+                </span>
+              </div>
+            </article>
+
+            <div class="baris-ringkas">
+              {pilihanLain.map((a) => (
+                <article>
+                  <a href={urlArtikel(a)} tabindex="-1" aria-hidden="true">
+                    <img src={a.data.cover} alt="" width="150" height="150" loading="lazy" />
+                  </a>
+                  <div>
+                    <h3>
+                      <a href={urlArtikel(a)}>{a.data.title}</a>
+                    </h3>
+                    <time class="tanggal" datetime={a.data.date.toISOString()}>
+                      {tanggalIndonesia(a.data.date)}
+                    </time>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <section class="section" id="artikel-terbaru" aria-labelledby="judul-terbaru">
+      <h2 class="section-judul" id="judul-terbaru">Artikel Terbaru</h2>
+      <div class="grid-artikel" id="grid-artikel">
+        {artikel.map((a, i) => <PostCard artikel={a} tersembunyi={i >= perBatch} />)}
+      </div>
+      <div class="muat-lagi-wrap">
+        <button class="tombol" id="tombol-muat-lagi" type="button" data-per-batch={perBatch}>
+          Muat Lebih Banyak
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var tombol = document.getElementById('tombol-muat-lagi');
+      var kartu = Array.prototype.slice.call(document.querySelectorAll('[data-kartu-artikel]'));
+      var perBatch = parseInt(tombol.getAttribute('data-per-batch'), 10) || 6;
+
+      function perbaruiTombol() {
+        var tersisa = kartu.filter(function (k) { return k.hidden; }).length;
+        if (tersisa === 0) {
+          tombol.disabled = true;
+          tombol.textContent = 'Semua artikel telah ditampilkan';
+        }
+      }
+      tombol.addEventListener('click', function () {
+        var ditampilkan = 0;
+        for (var i = 0; i < kartu.length && ditampilkan < perBatch; i++) {
+          if (kartu[i].hidden) {
+            kartu[i].hidden = false;
+            ditampilkan++;
+          }
+        }
+        perbaruiTombol();
+      });
+      perbaruiTombol();
+    })();
+  </script>
+</Layout>

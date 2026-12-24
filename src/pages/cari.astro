@@ -1,0 +1,105 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import { penulis } from '../data/site';
+import { semuaArtikel, tanggalIndonesia, urlArtikel, urlKategori } from '../lib/utils';
+
+const artikel = await semuaArtikel();
+// Indeks pencarian dibangun saat build; penyaringan berjalan di browser
+// karena situs statis tidak punya server pencarian.
+const indeks = artikel.map((a) => ({
+  judul: a.data.title,
+  ringkasan: a.data.description,
+  kategori: a.data.category,
+  urlKategori: urlKategori(a.data.category),
+  tag: a.data.tags,
+  penulis: a.data.author,
+  inisial: penulis[a.data.author]?.inisial ?? a.data.author.slice(0, 2).toUpperCase(),
+  tanggal: tanggalIndonesia(a.data.date),
+  bulan: `${a.data.date.getFullYear()}-${String(a.data.date.getMonth() + 1).padStart(2, '0')}`,
+  labelBulan: new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(a.data.date),
+  komentar: a.data.comments,
+  cover: a.data.cover,
+  url: urlArtikel(a),
+}));
+---
+
+<Layout judul="Pencarian">
+  <div class="container halaman">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Beranda</a><span class="pemisah">/</span><span aria-current="page">Pencarian</span>
+    </nav>
+    <h1 class="judul-halaman" id="judul-cari">Hasil Pencarian</h1>
+    <p class="hasil-angka" id="hasil-angka" role="status" aria-live="polite"></p>
+
+    <form class="form-cari-besar" action="/cari/" method="get" role="search">
+      <label class="sr-only" for="input-cari-halaman">Cari artikel</label>
+      <input type="search" id="input-cari-halaman" name="q" placeholder="Cari artikel…" autocomplete="off" />
+      <button class="tombol" type="submit">Cari</button>
+    </form>
+
+    <div class="grid-artikel" id="hasil-cari"></div>
+    <div class="kosong" id="hasil-kosong" hidden>
+      <p style="margin:0">Tidak ada artikel yang cocok. Coba kata kunci lain, misalnya nama tempat atau kategori.</p>
+    </div>
+    <noscript>
+      <p class="catatan-form">Pencarian membutuhkan JavaScript. Kamu tetap bisa menelusuri artikel dari beranda dan halaman kategori.</p>
+    </noscript>
+  </div>
+
+  <script is:inline define:vars={{ indeks }}>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var q = (params.get('q') || '').trim();
+      var bulan = (params.get('bulan') || '').trim();
+      var input = document.getElementById('input-cari-halaman');
+      input.value = q;
+
+      var hasil = indeks.filter(function (a) {
+        if (bulan) return a.bulan === bulan;
+        if (!q) return true;
+        var teks = (a.judul + ' ' + a.ringkasan + ' ' + a.kategori + ' ' + a.tag.join(' ') + ' ' + a.penulis).toLowerCase();
+        return q.toLowerCase().split(/\s+/).every(function (kata) { return teks.indexOf(kata) !== -1; });
+      });
+
+      var judul = document.getElementById('judul-cari');
+      if (bulan && hasil.length > 0) {
+        judul.innerHTML = 'Arsip: <span class="aksen"></span>';
+        judul.querySelector('.aksen').textContent = hasil[0].labelBulan;
+      } else if (q) {
+        judul.innerHTML = 'Hasil pencarian: <span class="aksen"></span>';
+        judul.querySelector('.aksen').textContent = '“' + q + '”';
+      }
+      document.getElementById('hasil-angka').textContent =
+        hasil.length + ' hasil ditemukan' + (q || bulan ? '' : ' — menampilkan semua artikel');
+
+      var wadah = document.getElementById('hasil-cari');
+      document.getElementById('hasil-kosong').hidden = hasil.length > 0;
+      hasil.forEach(function (a) {
+        var kartu = document.createElement('article');
+        kartu.className = 'kartu';
+        kartu.innerHTML =
+          '<a class="gambar-wrap" tabindex="-1" aria-hidden="true"><img alt="" width="640" height="360" loading="lazy"></a>' +
+          '<div class="kartu-atas"><a class="kategori"></a><span class="komentar-angka"></span></div>' +
+          '<h3><a></a></h3>' +
+          '<div class="meta"><span class="meta-item"><span class="avatar" aria-hidden="true"></span><span class="nama-penulis"></span></span>' +
+          '<span class="meta-item tanggal"></span></div>' +
+          '<p class="ringkasan"></p>';
+        kartu.querySelector('.gambar-wrap').href = a.url;
+        kartu.querySelector('img').src = a.cover;
+        var kat = kartu.querySelector('.kategori');
+        kat.href = a.urlKategori;
+        kat.textContent = a.kategori;
+        kartu.querySelector('.komentar-angka').textContent = a.komentar + ' komentar';
+        var tautanJudul = kartu.querySelector('h3 a');
+        tautanJudul.href = a.url;
+        tautanJudul.textContent = a.judul;
+        kartu.querySelector('.avatar').textContent = a.inisial;
+        kartu.querySelector('.nama-penulis').textContent = a.penulis;
+        kartu.querySelector('.tanggal').textContent = a.tanggal;
+        kartu.querySelector('.ringkasan').textContent = a.ringkasan;
+        wadah.appendChild(kartu);
+      });
+    })();
+  </script>
+</Layout>

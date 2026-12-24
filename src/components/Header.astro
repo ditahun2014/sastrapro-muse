@@ -1,0 +1,156 @@
+---
+import Icon from './Icon.astro';
+import { site, menu } from '../data/site';
+---
+
+<header class="site-header" id="site-header">
+  <div class="header-inner">
+    <button class="ikon-tombol" id="tombol-menu" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer">
+      <Icon nama="menu" ukuran={24} />
+    </button>
+
+    <a class="logo" href="/" aria-label={`${site.nama} — Beranda`}>
+      <span class="logo-ikon"><Icon nama="pena" ukuran={26} /></span>
+      <span><span class="logo-a">{site.logoAwal}</span><span class="logo-b">{site.logoAkhir}</span></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Menu utama">
+      <ul>
+        {
+          menu.map((item) => (
+            <li>
+              <a href={item.href} aria-haspopup={item.anak ? 'true' : undefined}>
+                {item.label}
+                {item.anak && <Icon nama="chevron" ukuran={16} />}
+              </a>
+              {item.anak && (
+                <ul class="submenu">
+                  {item.anak.map((anak) => (
+                    <li>
+                      <a href={anak.href}>{anak.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header-cari" id="header-cari">
+      <form action="/cari/" method="get" role="search">
+        <label class="sr-only" for="input-cari-header">Cari artikel</label>
+        <input type="search" id="input-cari-header" name="q" placeholder="Cari artikel…" autocomplete="off" />
+        <button class="tombol" type="submit">Cari</button>
+      </form>
+    </div>
+
+    <div class="header-aksi">
+      <button class="ikon-tombol" id="tombol-cari" aria-label="Buka pencarian" aria-expanded="false" aria-controls="header-cari">
+        <Icon nama="cari" ukuran={22} />
+      </button>
+      <button class="ikon-tombol" id="tombol-tema" aria-label="Ganti mode gelap/terang">
+        <span class="ikon-bulan"><Icon nama="bulan" ukuran={22} /></span>
+        <span class="ikon-matahari"><Icon nama="matahari" ukuran={22} /></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-latar" id="drawer-latar"></div>
+<aside class="drawer" id="drawer" aria-label="Menu navigasi" aria-hidden="true" inert>
+  <div class="drawer-atas">
+    <a class="logo" href="/" aria-label={`${site.nama} — Beranda`}>
+      <span class="logo-ikon"><Icon nama="pena" ukuran={24} /></span>
+      <span><span class="logo-a">{site.logoAwal}</span><span class="logo-b">{site.logoAkhir}</span></span>
+    </a>
+    <button class="ikon-tombol" id="tombol-tutup-drawer" aria-label="Tutup menu">
+      <Icon nama="tutup" ukuran={24} />
+    </button>
+  </div>
+
+  <form class="drawer-cari" action="/cari/" method="get" role="search">
+    <label class="sr-only" for="input-cari-drawer">Cari artikel</label>
+    <input type="search" id="input-cari-drawer" name="q" placeholder="Cari artikel…" autocomplete="off" />
+    <button class="tombol" type="submit" aria-label="Cari"><Icon nama="cari" ukuran={20} /></button>
+  </form>
+
+  <nav aria-label="Menu seluler">
+    <ul>
+      {
+        menu.map((item) =>
+          item.anak ? (
+            <li>
+              <button class="accordion-tombol" aria-expanded="false">
+                {item.label}
+                <Icon nama="chevron" ukuran={20} />
+              </button>
+              <ul class="sub-menu">
+                {item.anak.map((anak) => (
+                  <li>
+                    <a href={anak.href}>{anak.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ) : (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          )
+        )
+      }
+    </ul>
+  </nav>
+</aside>
+
+<script is:inline>
+  (function () {
+    var header = document.getElementById('site-header');
+    var drawer = document.getElementById('drawer');
+    var latar = document.getElementById('drawer-latar');
+    var tombolMenu = document.getElementById('tombol-menu');
+
+    function aturDrawer(buka) {
+      drawer.classList.toggle('terbuka', buka);
+      latar.classList.toggle('terbuka', buka);
+      drawer.setAttribute('aria-hidden', String(!buka));
+      if (buka) { drawer.removeAttribute('inert'); } else { drawer.setAttribute('inert', ''); }
+      tombolMenu.setAttribute('aria-expanded', String(buka));
+      document.body.style.overflow = buka ? 'hidden' : '';
+    }
+    tombolMenu.addEventListener('click', function () { aturDrawer(true); });
+    document.getElementById('tombol-tutup-drawer').addEventListener('click', function () { aturDrawer(false); });
+    latar.addEventListener('click', function () { aturDrawer(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') aturDrawer(false);
+    });
+
+    document.querySelectorAll('.accordion-tombol').forEach(function (tombol) {
+      tombol.addEventListener('click', function () {
+        var sub = tombol.nextElementSibling;
+        var buka = tombol.getAttribute('aria-expanded') !== 'true';
+        tombol.setAttribute('aria-expanded', String(buka));
+        sub.classList.toggle('terbuka', buka);
+      });
+    });
+
+    var tombolCari = document.getElementById('tombol-cari');
+    var kotakCari = document.getElementById('header-cari');
+    tombolCari.addEventListener('click', function () {
+      var buka = !kotakCari.classList.contains('terbuka');
+      kotakCari.classList.toggle('terbuka', buka);
+      header.classList.toggle('cari-terbuka', buka);
+      tombolCari.setAttribute('aria-expanded', String(buka));
+      if (buka) document.getElementById('input-cari-header').focus();
+    });
+
+    document.getElementById('tombol-tema').addEventListener('click', function () {
+      var gelap = document.documentElement.getAttribute('data-theme') === 'dark';
+      var berikut = gelap ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', berikut);
+      try { localStorage.setItem('tema', berikut); } catch (e) {}
+    });
+  })();
+</script>

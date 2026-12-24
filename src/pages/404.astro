@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout judul="Laman tidak ditemukan">
+  <div class="container halaman-404">
+    <p class="angka-404" aria-hidden="true">404</p>
+    <h1 class="judul-halaman">Laman tidak ditemukan</h1>
+    <p class="deskripsi-halaman" style="margin-inline:auto">
+      Maaf, halaman yang kamu cari tidak ada atau sudah dipindahkan. Coba periksa kembali alamatnya,
+      cari artikel lewat kotak di bawah, atau kembali ke beranda.
+    </p>
+    <form class="form-cari-besar" action="/cari/" method="get" role="search" style="margin-top:26px">
+      <label class="sr-only" for="input-cari-404">Cari artikel</label>
+      <input type="search" id="input-cari-404" name="q" placeholder="Cari artikel…" autocomplete="off" />
+      <button class="tombol" type="submit">Cari</button>
+    </form>
+    <a class="tombol" href="/">Kembali ke Beranda</a>
+  </div>
+</Layout>

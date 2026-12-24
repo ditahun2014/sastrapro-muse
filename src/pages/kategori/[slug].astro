@@ -1,0 +1,37 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { kategoriInfo } from '../../data/site';
+import { semuaArtikel, slugify, type Artikel } from '../../lib/utils';
+
+export async function getStaticPaths() {
+  const artikel = await semuaArtikel();
+  const perKategori = new Map<string, Artikel[]>();
+  for (const a of artikel) {
+    const slug = slugify(a.data.category);
+    perKategori.set(slug, [...(perKategori.get(slug) ?? []), a]);
+  }
+  return [...perKategori.entries()].map(([slug, daftar]) => ({
+    params: { slug },
+    props: { slug, daftar },
+  }));
+}
+
+const { slug, daftar } = Astro.props;
+const info = kategoriInfo[slug];
+const nama = info?.nama ?? daftar[0].data.category;
+---
+
+<Layout judul={`Kategori: ${nama}`} deskripsi={info?.deskripsi}>
+  <div class="container halaman">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Beranda</a><span class="pemisah">/</span><span aria-current="page">{nama}</span>
+    </nav>
+    <h1 class="judul-halaman">{nama}</h1>
+    {info?.deskripsi && <p class="deskripsi-halaman">{info.deskripsi}</p>}
+    <hr class="garis-pemisah" />
+    <div class="grid-artikel">
+      {daftar.map((a) => <PostCard artikel={a} />)}
+    </div>
+  </div>
+</Layout>

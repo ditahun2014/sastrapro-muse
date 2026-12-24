@@ -1,0 +1,55 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { site } from '../data/site';
+---
+
+<Layout judul="Kontak" deskripsi={`Hubungi ${site.nama} untuk pertanyaan, koreksi, atau kerja sama.`}>
+  <div class="container halaman">
+    <div class="kolom-baca">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Beranda</a><span class="pemisah">/</span><span aria-current="page">Kontak</span>
+      </nav>
+      <h1 class="judul-halaman">Kontak</h1>
+      <p class="deskripsi-halaman">
+        Ada pertanyaan, rekomendasi tempat, atau ajakan kerja sama? Isi formulir di bawah ini atau
+        kirim surel langsung ke <a href={`mailto:${site.email}`} style="color:var(--accent);text-decoration:underline">{site.email}</a>.
+      </p>
+
+      <form class="formulir" id="form-kontak" novalidate>
+        <div class="baris-dua">
+          <label>
+            Nama
+            <input type="text" name="nama" autocomplete="name" required />
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" autocomplete="email" required />
+          </label>
+        </div>
+        <label>
+          Subjek
+          <input type="text" name="subjek" required />
+        </label>
+        <label>
+          Pesan
+          <textarea name="pesan" required></textarea>
+        </label>
+        <div>
+          <button class="tombol" type="submit">Kirim Pesan</button>
+        </div>
+        <p class="catatan-form" id="catatan-kontak" hidden>
+          Formulir ini belum terhubung ke layanan pengiriman pesan, jadi pesanmu belum terkirim.
+          Untuk sementara, kirim langsung lewat surel ke {site.email}. Pemilik blog dapat
+          menghubungkannya ke Formspree/Netlify Forms — lihat README.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <script is:inline>
+    document.getElementById('form-kontak').addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.getElementById('catatan-kontak').hidden = false;
+    });
+  </script>
+</Layout>

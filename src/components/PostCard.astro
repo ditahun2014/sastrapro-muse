@@ -1,0 +1,37 @@
+---
+import Icon from './Icon.astro';
+import { penulis } from '../data/site';
+import { tanggalIndonesia, urlArtikel, urlKategori, type Artikel } from '../lib/utils';
+
+interface Props {
+  artikel: Artikel;
+  tersembunyi?: boolean;
+}
+const { artikel, tersembunyi = false } = Astro.props;
+const d = artikel.data;
+const infoPenulis = penulis[d.author];
+---
+
+<article class="kartu" hidden={tersembunyi} data-kartu-artikel>
+  <a class="gambar-wrap" href={urlArtikel(artikel)} tabindex="-1" aria-hidden="true">
+    <img src={d.cover} alt="" width="640" height="360" loading="lazy" />
+  </a>
+  <div class="kartu-atas">
+    <a class="kategori" href={urlKategori(d.category)}>{d.category}</a>
+    <span class="komentar-angka" aria-label={`${d.comments} komentar`}>
+      <Icon nama="komentar" ukuran={17} />{d.comments}
+    </span>
+  </div>
+  <h3><a href={urlArtikel(artikel)}>{d.title}</a></h3>
+  <div class="meta">
+    <span class="meta-item">
+      <span class="avatar" aria-hidden="true">{infoPenulis?.inisial ?? d.author.slice(0, 2).toUpperCase()}</span>
+      {d.author}
+    </span>
+    <span class="meta-item">
+      <Icon nama="kalender" ukuran={16} />
+      <time datetime={d.date.toISOString()}>{tanggalIndonesia(d.date)}</time>
+    </span>
+  </div>
+  <p class="ringkasan">{d.description}</p>
+</article>
